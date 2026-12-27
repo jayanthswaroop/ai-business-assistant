@@ -16,40 +16,52 @@ exports.handler = async (event) => {
     };
   }
 
-  if (!question || !question.trim()) {
+  if (typeof question !== "string" || !question.trim()) {
     return {
       statusCode: 400,
       body: JSON.stringify({ error: "Please enter a question first." }),
     };
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return {
       statusCode: 500,
-      body: JSON.stringify({ error: "GEMINI_API_KEY is not configured" }),
+      body: JSON.stringify({
+        error:
+          "Gemini is not configured. Add GEMINI_API_KEY to Netlify environment variables with Functions access, then redeploy.",
+      }),
     };
   }
 
   try {
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
         body: JSON.stringify({
           contents: [{ parts: [{ text: question.trim() }] }],
         }),
       }
     );
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
+      const message = data.error?.message || "Gemini request failed";
+      const error =
+        response.status === 400 || response.status === 403
+          ? `Gemini rejected the API key or request. Check that GEMINI_API_KEY is a valid Gemini API key with the Generative Language API enabled. Details: ${message}`
+          : response.status === 429
+            ? `Gemini quota or rate limit reached. Check your Gemini API plan and quota. Details: ${message}`
+            : message;
       return {
-        statusCode: response.status,
-        body: JSON.stringify({
-          error: data.error?.message || "Gemini request failed",
-        }),
+        statusCode: response.status >= 500 ? 502 : response.status,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ error }),
       };
     }
 
@@ -69,6 +81,7 @@ exports.handler = async (event) => {
   } catch (error) {
     return {
       statusCode: 502,
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ error: error.message || "Gemini request failed" }),
     };
   }
