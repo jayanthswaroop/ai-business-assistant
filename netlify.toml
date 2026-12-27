@@ -6,4 +6,3 @@
   from = "/api/ask-ai"
   to = "/.netlify/functions/ask-ai"
   status = 200
-
