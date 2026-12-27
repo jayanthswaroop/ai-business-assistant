@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Business Assistant</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, system-ui, sans-serif;
+        background: #0f172a;
+        color: #e2e8f0;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+      }
+      main {
+        width: min(680px, calc(100% - 40px));
+        padding: 32px 0;
+      }
+      h1 { margin-bottom: 8px; }
+      p { color: #94a3b8; }
+      textarea {
+        width: 100%;
+        min-height: 150px;
+        box-sizing: border-box;
+        resize: vertical;
+        border: 1px solid #334155;
+        border-radius: 10px;
+        background: #1e293b;
+        color: #f8fafc;
+        padding: 14px;
+        font: inherit;
+      }
+      button {
+        margin-top: 14px;
+        border: 0;
+        border-radius: 8px;
+        padding: 12px 18px;
+        background: #2563eb;
+        color: white;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:disabled { opacity: 0.65; cursor: wait; }
+      #answer {
+        white-space: pre-wrap;
+        margin-top: 20px;
+        line-height: 1.6;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>AI Business Assistant</h1>
+      <p>Your AI-powered business growth partner</p>
+      <textarea id="question" placeholder="Create a marketing strategy for my new business..."></textarea>
+      <button id="generate" type="button">Generate Answer</button>
+      <div id="answer"></div>
+    </main>
+    <script>
+      const question = document.getElementById("question");
+      const generate = document.getElementById("generate");
+      const answer = document.getElementById("answer");
+
+      generate.addEventListener("click", async () => {
+        if (!question.value.trim()) {
+          answer.textContent = "Please enter a question first.";
+          return;
+        }
+
+        generate.disabled = true;
+        answer.textContent = "Generating your answer...";
+
+        try {
+          const response = await fetch("/api/ask-ai", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question: question.value })
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "Request failed");
+          answer.textContent = data.answer;
+        } catch (error) {
+          answer.textContent = `Something went wrong: ${error.message}`;
+        } finally {
+          generate.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
+

@@ -1,0 +1,9 @@
+[build]
+  publish = "dist"
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/ask-ai"
+  to = "/.netlify/functions/ask-ai"
+  status = 200
+
